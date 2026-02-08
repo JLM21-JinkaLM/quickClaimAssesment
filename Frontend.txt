@@ -1,0 +1,157 @@
+FrontEnd
+frontend/src/components/ClaimResult.jsx
+
+const statusMap = {
+  APPROVED: "success",
+  SUBMITTED: "info",
+  REJECTED: "danger",
+};
+
+const ClaimResult = ({ claim }) => {
+  if (!claim) return null;
+
+  return (
+    <div className="mt-4 border-top pt-3">
+      <h6 className="text-secondary mb-3">Claim Details</h6>
+
+      <p><b>Claim ID:</b> {claim.id}</p>
+      <p><b>Policy Number:</b> {claim.policyNumber}</p>
+      <p><b>Amount:</b> ₹{claim.amount}</p>
+
+      <span className={`badge bg-${statusMap[claim.status]}`}>
+        {claim.status}
+      </span>
+    </div>
+  );
+};
+
+export default ClaimResult;
+
+frontend/src/components/ClaimSearch.jsx
+
+import { useState } from "react";
+
+const ClaimSearch = ({ onSearch }) => {
+  const [claimId, setClaimId] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSearch = () => {
+    if (!claimId.trim()) {
+      setError("Claim ID is required");
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9]+$/.test(claimId)) {
+      setError("Claim ID must be alphanumeric");
+      return;
+    }
+
+    setError("");
+    onSearch(claimId.trim());
+  };
+
+  return (
+    <div className="mb-3">
+      <label className="form-label">Enter Claim ID</label>
+
+      <input
+        type="text"
+        className="form-control"
+        placeholder="CLM1001"
+        value={claimId}
+        onChange={(e) => setClaimId(e.target.value)}
+      />
+
+      {error && <small className="text-danger">{error}</small>}
+
+      <button
+        className="btn btn-primary w-100 mt-3"
+        onClick={handleSearch}
+      >
+        Check Status
+      </button>
+    </div>
+  );
+};
+
+export default ClaimSearch;
+
+
+frontend/src/components/ErrorBanner.jsx
+
+const ErrorBanner = ({ message }) => {
+  if (!message) return null;
+
+  return (
+    <div className="alert alert-danger py-2 mt-2">
+      {message}
+    </div>
+  );
+};
+
+export default ErrorBanner;
+
+frontend/src/services/claimService.js
+
+import axios from "axios";
+
+const API_URL = "http://localhost:5000/api/claims";
+
+export const fetchClaimById = (id) => {
+  return axios.get(`${API_URL}/${id}`);
+};
+
+frontend/src/App.jsx
+
+import { useState } from "react";
+import ClaimSearch from "./components/ClaimSearch";
+import ClaimResult from "./components/ClaimResult";
+import ErrorBanner from "./components/ErrorBanner";
+import { fetchClaimById } from "./services/claimService";
+
+function App() {
+  const [claim, setClaim] = useState(null);
+  const [error, setError] = useState("");
+
+  const handleSearch = async (id) => {
+    setError("");
+    setClaim(null);
+
+    try {
+      const res = await fetchClaimById(id);
+      setClaim(res.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to connect to server");
+    }
+  };
+
+  return (
+    <div className="container-fluid bg-light min-vh-100 d-flex justify-content-center align-items-center">
+      <div className="card shadow p-4" style={{ width: "100%", maxWidth: "420px" }}>
+        <h3 className="text-center text-primary mb-4">
+          QuickClaim Status Tracker
+        </h3>
+
+        <ClaimSearch onSearch={handleSearch} />
+        <ErrorBanner message={error} />
+        <ClaimResult claim={claim} />
+      </div>
+    </div>
+  );
+}
+
+export default App;
+
+
+frontend/src/main.jsx
+
+import 'bootstrap/dist/css/bootstrap.min.css';
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

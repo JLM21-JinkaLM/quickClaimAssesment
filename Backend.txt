@@ -1,0 +1,63 @@
+Backend
+backend/src/controllers/claimController.js
+const claims = require("../data/claimsData");
+
+exports.getClaimById = (req, res) => {
+  const claimId = req.params.id.trim();
+
+  const claim = claims.find(c => c.id.toLowerCase() === claimId.toLowerCase());
+
+  if (!claim) {
+    return res.status(404).json({ message: "Claim not found" });
+  }
+
+  res.status(200).json(claim);
+};
+
+
+backend/src/data/claimsData.js
+const claims = [
+  { id: "CLM1001", policyNumber: "POL2003", amount: 15000, status: "APPROVED" },
+  { id: "CLM1002", policyNumber: "POL1009", amount: 5200, status: "SUBMITTED" },
+  { id: "CLM1003", policyNumber: "POL3005", amount: 8400, status: "REJECTED" }
+];
+
+module.exports = claims;
+backend/src/routes/claimRoutes.js
+const express = require("express");
+const router = express.Router();
+const { getClaimById } = require("../controllers/claimController");
+
+router.get("/:id", getClaimById);
+
+module.exports = router;
+
+
+backend/src/app.js
+
+const express = require("express");
+const cors = require("cors");
+
+const claimRoutes = require("./routes/claimRoutes");
+
+const app = express();
+app.use(
+  cors({
+    origin: "http://localhost:5173"
+  })
+);
+app.use(express.json());
+app.use("/api/claims", claimRoutes);
+
+module.exports = app;
+backend/src/server.js
+
+const app = require("./app");
+
+const dotenv = require('dotenv').config()
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`Backend running on port ${PORT}`);
+});
